@@ -1,0 +1,257 @@
+
+1.	Mounted at /content/drive
+from google.colab import drive
+drive.mount('/content/drive')
+
+
+2.	Research folder created!
+import os
+base_path = "/content/drive/MyDrive/LiverResearch"
+os.makedirs(base_path, exist_ok=True)
+print("Research folder created!")
+
+3.	dataset download
+import os
+download_path = base_path + "/Task03_Liver.tar"
+url = "https://msd-for-monai.s3-us-west-2.amazonaws.com/Task03_Liver.tar"
+
+!wget -c -O "{download_path}" "{url}"
+
+4. verify the folder structure
+import tarfile
+
+tar_path = download_path
+
+extract_path = base_path
+
+with tarfile.open(tar_path, 'r:') as tar:
+    tar.extractall(path=extract_path)
+
+print("Dataset extraction completed!")
+
+
+5.	verfiy downloaded images
+import os
+
+dataset_path = ("/content/drive/MyDrive/"
+    "LiverResearch/Task03_Liver")
+
+images = os.listdir(dataset_path + "/imagesTr")
+masks = os.listdir(dataset_path + "/labelsTr")
+
+print("Training CT images:", len(images))
+print("Training masks:", len(masks))
+print("First CT image:", images[0])
+print("First mask:", masks[0])
+
+6.	liver ct image
+!pip install -q nibabel matplotlib
+
+import nibabel as nib
+import matplotlib.pyplot as plt
+
+# Filter out hidden resource fork files starting with '._'
+valid_images = [f for f in images if not f.startswith('._')]
+
+# Use dataset_path instead of the undefined DATA variable
+image_path = dataset_path + "/imagesTr/" + sorted(valid_images)[0]
+
+img = nib.load(image_path)
+ct = img.get_fdata()
+
+print("CT dimensions:", ct.shape)
+
+plt.figure(figsize=(7,7))
+plt.imshow(ct[:,:,ct.shape[2]//2].T, cmap="gray")
+plt.title("MSD Liver CT Image")
+plt.axis("off")
+plt.show()
+
+7.	CT dimensions: Mask dimensions Unique mask labels: (512, 512, 75) ,(512, 512, 75) ,[0. 1. 2.]
+!pip install -q nibabel matplotlib
+
+import nibabel as nib
+import matplotlib.pyplot as plt
+
+# Filter out hidden resource fork files starting with '._'
+valid_images = [f for f in images if not f.startswith('._')]
+
+# Use dataset_path instead of the undefined DATA variable
+image_path = dataset_path + "/imagesTr/" + sorted(valid_images)[0]
+
+img = nib.load(image_path)
+ct = img.get_fdata()
+
+print("CT dimensions:", ct.shape)
+
+plt.figure(figsize=(7,7))
+plt.imshow(ct[:,:,ct.shape[2]//2].T, cmap="gray")
+plt.title("MSD Liver CT Image")
+plt.axis("off")
+plt.show()
+
+
+ 
+visualise the ground truth mask
+plt.figure(figsize=(7,7))
+
+plt.imshow(
+    mask[:, :, slice_no].T,
+    cmap='viridis',
+    origin='lower',
+    vmin=0,
+    vmax=2
+)
+
+plt.title("Ground Truth Segmentation Mask")
+plt.colorbar(label="Class Label")
+plt.axis('off')
+plt.show()
+
+ 
+display ct with tumor overlay
+plt.figure(figsize=(8,8))
+
+# Original CT
+plt.imshow(
+    ct[:, :, slice_no].T,
+    cmap='gray',
+    origin='lower'
+)
+
+# Tumour region only
+tumour_mask = np.ma.masked_where(
+    mask[:, :, slice_no].T != 2,
+    mask[:, :, slice_no].T
+)
+
+plt.imshow(
+    tumour_mask,
+    cmap='autumn',
+    alpha=0.7,
+    origin='lower',
+    vmin=1,
+    vmax=2
+)
+
+plt.title("Liver Tumour Segmentation Overlay")
+plt.axis('off')
+plt.show()
+ 
+slides containing tumor
+tumour_slices = np.where(
+    np.any(mask == 2, axis=(0, 1))
+)[0]
+
+print("Tumour-containing slices:", tumour_slices)
+
+if len(tumour_slices) > 0:
+    slice_no = tumour_slices[len(tumour_slices)//2]
+    print("Selected tumour slice:", slice_no)
+else:
+    print("No tumour annotation found in this volume.")
+
+Tumour-containing slices: [46 56 57 58 59 60 61 62 65 66 67 68 69 70 71 72]
+Selected tumour slice: 65
+
+distribution of segmentation labels
+import numpy as np
+
+labels, counts = np.unique(mask, return_counts=True)
+
+print("Segmentation label analysis")
+
+for label, count in zip(labels, counts):
+    print(f"Label {int(label)}: {count} voxels")
+
+print("\nLabel interpretation:")
+print("0 = Background")
+print("1 = Liver")
+print("2 = Tumour")
+
+Segmentation label analysis
+Label 0: 19108173 voxels
+Label 1: 550036 voxels
+Label 2: 2591 voxels
+
+Label interpretation:
+0 = Background
+1 = Liver
+2 = Tumour
+tumour_slices = np.where(
+    np.any(mask == 2, axis=(0, 1))
+)[0]
+
+print("Tumour-containing slice numbers:")
+print(tumour_slices)
+
+print("Total tumour-containing slices:",
+      len(tumour_slices))
+
+Tumour-containing slice numbers:
+[46 56 57 58 59 60 61 62 65 66 67 68 69 70 71 72]
+Total tumour-containing slices: 16
+
+import matplotlib.pyplot as plt
+import numpy as np
+
+if len(tumour_slices) > 0:
+
+    # Select a slice containing tumour
+    slice_no = tumour_slices[len(tumour_slices)//2]
+
+    ct_slice = ct[:, :, slice_no].T
+    mask_slice = mask[:, :, slice_no].T
+
+    fig, ax = plt.subplots(1, 4, figsize=(20, 5))
+
+    # Original CT
+    ax[0].imshow(
+        ct_slice, cmap='gray',
+        vmin=-150, vmax=250
+    )
+    ax[0].set_title("Original CT")
+
+    # Liver mask
+    ax[1].imshow(mask_slice == 1, cmap='Greens')
+    ax[1].set_title("Liver Mask")
+
+    # Tumour mask
+    ax[2].imshow(mask_slice == 2, cmap='Reds')
+    ax[2].set_title("Tumour Mask")
+
+    # Combined overlay
+    ax[3].imshow(
+        ct_slice, cmap='gray',
+        vmin=-150, vmax=250
+    )
+
+    ax[3].contour(
+        mask_slice == 1,
+        levels=[0.5],
+        colors=['lime'],
+        linewidths=1
+    )
+
+    ax[3].contour(
+        mask_slice == 2,
+        levels=[0.5],
+        colors=['red'],
+        linewidths=1.5
+    )
+
+    ax[3].set_title("CT + Liver + Tumour")
+
+    for a in ax:
+        a.axis('off')
+
+    plt.suptitle(
+        f"Liver Tumour Segmentation - Slice {slice_no}"
+    )
+    plt.tight_layout()
+    plt.show()
+
+else:
+    print("No tumour label 2 found in this CT volume.")
+
+ 
